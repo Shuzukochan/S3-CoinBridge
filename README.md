@@ -1,94 +1,204 @@
-# S3-CoinBridge
+<h1 align="center">S3-CoinBridge</h1>
 
-**Carrier PCB (Shield) cho ESP32-S3 DevKit kết nối bộ nhận tiền xu JY-133A và nguồn tổ ong 12V cho Photobooth.**
+<p align="center">
+  Bo trung gian (carrier board) cho <b>ESP32-S3 DevKitC-1</b>, nhận xung từ bộ nhận tiền xu <b>JY-133A</b> qua opto cách ly và cấp nguồn 12 V cho đầu đọc — dùng trong tủ photobooth.
+</p>
 
-![S3-CoinBridge 3D Isometric View](S3-CoinBridge-3D-Iso.png)
+<p align="center">
+  <img src="https://img.shields.io/badge/KiCad-10-314CB0?logo=kicad&logoColor=white" alt="KiCad 10">
+  <img src="https://img.shields.io/badge/MCU-ESP32--S3%20DevKitC--1-E7352C?logo=espressif&logoColor=white" alt="ESP32-S3">
+  <img src="https://img.shields.io/badge/PCB-2%20l%E1%BB%9Bp%20%C2%B7%2070%20%C3%97%2062%20mm-2E7D32" alt="2 layers, 70 x 62 mm">
+  <img src="https://img.shields.io/badge/ERC%20%2F%20DRC-0%20l%E1%BB%97i-brightgreen" alt="ERC/DRC 0">
+  <img src="https://img.shields.io/badge/Revision-v2.1-orange" alt="v2.1">
+</p>
 
----
-
-## 📌 Tổng quan dự án
-
-`S3-CoinBridge` là bo mạch trung gian phần cứng (Carrier Board) chuẩn công nghiệp, thiết kế để cắm trực tiếp module **ESP32-S3-DevKitC-1** (2x22 pin), nhận nguồn ngoài 12V từ nguồn tổ ong và giao tiếp an toàn với bộ nhận xu **JY-133A**.
-
-* **Kích thước bo mạch:** 70.0 mm x 62.0 mm (siêu gọn, tối ưu không gian tủ máy Photobooth).
-* **Số lớp:** 2 lớp (Top Copper + Bottom Copper Solid Ground Plane).
-* **Mass chung (Common GND):** Mặt đáy phủ đồng mass GND liền khối, chống nhiễu vượt trội.
-* **Tầng chuyển mức & bảo vệ:** Sử dụng Optocoupler **PC817** cách ly điện áp 12V $\rightarrow$ 3.3V, triệt tiêu 100% xung cảm ứng ngược (inductive kickback) từ cuộn hút solenoid của JY-133A, bảo vệ tuyệt đối ESP32 và Mac mini kết nối qua USB Serial.
-
----
-
-## 🖼️ Hình ảnh 3D Render
-
-| Góc nhìn từ trên (Top View) | Phối cảnh 3D (Isometric View) |
-| :---: | :---: |
-| ![Top View](S3-CoinBridge-3D-Top.png) | ![Iso View](S3-CoinBridge-3D-Iso.png) |
+<p align="center">
+  <img src="docs/S3-CoinBridge-front.png" width="85%" alt="S3-CoinBridge – 3D render">
+</p>
 
 ---
 
-## 🔌 Sơ đồ kết nối & Chân cắm (Pinout)
+## Mục lục
 
-### 1. Nguồn vào 12V (J1: KF301-2P / MKDS 5.08mm)
-*Mặt cắm dây hướng ra cạnh ngoài bên trái bo mạch.*
-* **Chân 1 `(+)`:** Nối vào ngõ `+12V` của nguồn tổ ong. (Có diode Schottky **SS34** 3A chống cắm ngược cực).
-* **Chân 2 `(-)`:** Nối vào ngõ `COM / GND` của nguồn tổ ong.
+- [Tổng quan](#tổng-quan)
+- [Thông số](#thông-số)
+- [Nguyên lý hoạt động](#nguyên-lý-hoạt-động)
+- [Đấu nối](#đấu-nối)
+- [Đọc xung trên ESP32-S3](#đọc-xung-trên-esp32-s3)
+- [Hình ảnh](#hình-ảnh)
+- [Danh sách linh kiện (BOM)](#danh-sách-linh-kiện-bom)
+- [Đặt mạch](#đặt-mạch)
+- [Mở dự án](#mở-dự-án)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 
-### 2. Cổng kết nối JY-133A (J2: XH2.54 4-Pin)
-*Thứ tự chân chuẩn của giắc cắm JY-133A đi kèm nhà sản xuất:*
-* **Chân 1 (Đỏ):** `+12V` (Cấp nguồn nuôi cho đầu đọc xu).
-* **Chân 2 (Trắng):** `COIN Signal` (Tín hiệu xung Open-Collector kích hoạt mức thấp khi có xu hợp lệ).
-* **Chân 3 (Đen):** `GND` (Mass nguồn).
-* **Chân 4 (Xám):** `NC` (Không kết nối / Counter line).
+## Tổng quan
 
-### 3. Đèn LED chỉ thị trạng thái
-* **LED1 (Đỏ - PWR):** Sáng liên tục khi có nguồn 12V cấp vào bo.
-* **LED2 (Xanh lá - COIN):** Nhấp nháy đồng bộ theo từng xung khi khách bỏ xu vào JY-133A.
+Bộ nhận xu **JY-133A** chạy 12 V và báo mỗi đồng xu hợp lệ bằng một xung **open-collector kéo xuống GND**. ESP32-S3 chỉ chịu 3.3 V, nên **S3-CoinBridge** đứng giữa:
 
-### 4. Giao tiếp với ESP32-S3 DevKit
-* **Chân GPIO5 (J3 Pin 5):** Nhận xung logic 3.3V (Mặc định mức HIGH nhờ trở kéo 10k R3; khi có xung xu, PC817 dẫn kéo GPIO5 xuống mức LOW). Khớp hoàn toàn với firmware config `COIN_GPIO = 5`.
-* **Tụ lọc C3 (100nF):** Lọc rung phần cứng (hardware debouncing) giúp ESP32 đếm xung chính xác 100%, không bị xung ảo do nhiễu EMI.
-* **Cổng USB-C (TOP):** Hướng lên cạnh trên bo mạch, cắm cáp USB về Mac mini chạy app Photobooth.
+- cấp **12 V** từ nguồn tổ ong cho JY-133A (có chống cắm ngược và tụ lọc),
+- chuyển xung 12 V → 3.3 V bằng **optocoupler PC817**, cách ly hoàn toàn phía ESP32 với phía 12 V,
+- có **LED báo nguồn** và **LED nháy theo từng xung xu** để kiểm tra nhanh khi lắp đặt.
 
----
+Kit ESP32-S3 cắm thẳng lên hai hàng header cái và chạy bằng nguồn **USB** nối với máy tính (Mac mini); bo không cấp nguồn cho kit.
 
-## 📋 Danh mục linh kiện (Bill of Materials - BOM)
+## Thông số
 
-| STT | Ký hiệu | Giá trị / Mã linh kiện | Footprint | Ghi chú |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | **U1** | PC817 (Sharp / Everlight) | DIP-4_W7.62mm | Optocoupler |
-| 2 | **D1** | SS34 (3A / 40V Schottky) | SMA (DO-214AC) | Diode chống ngược cực |
-| 3 | **C1** | 220µF / 25V | CP_Radial_D8.0mm_P3.50mm | Tụ hóa lọc nguồn 12V |
-| 4 | **C2, C3** | 100nF (0.1µF) / 50V | C_0805_2012Metric | Tụ gốm lọc nhiễu SMD |
-| 5 | **R1** | 2.2kΩ (1/8W, 5%) | R_0805_2012Metric | Trở hạn dòng LED PWR |
-| 6 | **R2** | 1.0kΩ (1/4W, 5%) | R_0805_2012Metric | Trở hạn dòng LED COIN & Opto |
-| 7 | **R3** | 10kΩ (1/8W, 5%) | R_0805_2012Metric | Trở kéo 3.3V GPIO5 |
-| 8 | **LED1** | LED Đỏ (Red) | LED_0805_2012Metric | Báo nguồn |
-| 9 | **LED2** | LED Xanh lá (Green) | LED_0805_2012Metric | Báo xung xu |
-| 10 | **J1** | KF301-2P (Pitch 5.08mm) | MKDS-1,5-2-5.08 | Terminal vặn ốc nguồn 12V |
-| 11 | **J2** | JST XH 4-Pin (Pitch 2.50/2.54mm) | JST_XH_B4B-XH-A_Vertical | Cắm dây JY-133A |
-| 12 | **J3, J4** | Header rào cái 1x22 Pin (Pitch 2.54mm) | PinSocket_1x22_Vertical | Cắm ESP32-S3 DevKit |
-| 13 | **H1 - H4** | Lỗ bắt ốc M3 | MountingHole_3.2mm_M3 | Bắt cố định vào tủ máy |
+| Thông số | Giá trị |
+|---|---|
+| Kích thước | 70 × 62 mm, 4 lỗ M3 |
+| PCB | 2 lớp, 1.6 mm, đồng 1 oz, mặt dưới phủ đồng GND |
+| Nguồn vào | 12 V DC (terminal vặn vít 5.08 mm) |
+| Chống ngược cực | Diode Schottky SS34 (3 A) |
+| Tụ lọc 12 V | 220 µF + 100 nF |
+| Cách ly tín hiệu | PC817 (DIP-4) |
+| Ngõ ra tới ESP32 | **GPIO5**, kích mức thấp, kéo lên 3V3 qua 10 kΩ |
+| Kiểm tra thiết kế | ERC 0 · DRC 0 · 0 pad chưa nối |
 
----
+## Nguyên lý hoạt động
 
-## 🚀 Hướng dẫn mở dự án trên KiCad
+```mermaid
+flowchart LR
+    PSU[Nguồn tổ ong 12 V] -->|J1| D1[SS34] --> V12((+12V))
+    V12 --> C[C1 220 µF + C2 100 nF]
+    V12 -->|J2 chân 1| JY[JY-133A]
+    V12 --> R2[R2 1 kΩ] --> L2[LED2 COIN] --> OPT[PC817<br/>LED]
+    OPT -->|J2 chân 2: COIN| JY
+    OPT -. cách ly quang .-> TR[PC817<br/>transistor]
+    TR -->|kéo xuống| G5[GPIO5]
+    V33((3V3 của kit)) --> R3[R3 10 kΩ] --> G5
+    G5 --> C3[C3 100 nF → GND]
+```
 
-Dự án được tạo trên **KiCad 10.0** và đã được đóng gói **đầy đủ thư viện độc lập (Portable)**:
-* **Thư viện Footprint nội bộ:** `S3-CoinBridge.pretty/` (Kèm bảng ánh xạ `fp-lib-table`).
-* **Thư viện Symbol nội bộ:** `S3-CoinBridge.kicad_sym` (Kèm bảng ánh xạ `sym-lib-table`).
+1. **Không có xu:** chân COIN của JY-133A hở → không có dòng qua LED của PC817 → transistor tắt → **GPIO5 = HIGH** (kéo lên bởi R3 10 kΩ).
+2. **Có xu hợp lệ:** JY-133A kéo COIN xuống GND → dòng chạy từ +12 V qua R2, LED2 và LED của PC817 → transistor dẫn → **GPIO5 = LOW**, LED2 (xanh) nháy.
+3. **C3 100 nF** cùng R3 tạo bộ lọc RC (~1 ms) để chống xung nhiễu trên dây dài.
 
-👉 **Bất kỳ máy tính nào cài KiCad (Windows, macOS, Linux) chỉ cần tải thư mục này về và mở file `S3-CoinBridge.kicad_pro` là xem, chỉnh sửa, xuất file bình thường mà không bị thiếu linh kiện.**
+Dòng qua LED opto khi có xu ≈ (12 V − 2.0 V − 1.2 V) / 1 kΩ ≈ **9 mA**, nằm trong vùng làm việc an toàn của PC817. LED1 (đỏ) báo nguồn qua R1 2.2 kΩ (~4.5 mA).
 
----
+## Đấu nối
 
-## 🏭 Đặt gia công sản xuất mạch (JLCPCB / PCBWay)
+### J1 — Nguồn 12 V (terminal 5.08 mm, mép trái)
 
-Toàn bộ file sản xuất đã được nén sẵn trong:
-📦 **[`S3-CoinBridge-Gerbers.zip`](S3-CoinBridge-Gerbers.zip)**
+| Chân | Tín hiệu | Nối tới |
+|:---:|---|---|
+| 1 `(+)` | +12 V | `+V` của nguồn tổ ong |
+| 2 `(−)` | GND | `COM` / `−V` của nguồn tổ ong |
 
-**Thông số khuyên dùng khi đặt mạch:**
-* **Dimensions:** 70 mm x 62 mm
-* **Layer Count:** 2 Layers
-* **PCB Thickness:** 1.6 mm
-* **Copper Weight:** 1 oz
-* **Surface Finish:** HASL with lead (hoặc LeadFree HASL / ENIG)
-* **Solder Mask Color:** Xanh lá / Đen / Xanh dương
+### J2 — Bộ nhận xu JY-133A (XH 4 chân)
+
+| Chân | Tín hiệu | Ghi chú |
+|:---:|---|---|
+| 1 | +12 V | Nguồn cho JY-133A |
+| 2 | COIN | Ngõ ra xung open-collector của JY-133A |
+| 3 | GND | Mass |
+| 4 | NC | Không dùng |
+
+> [!WARNING]
+> Màu dây của cáp JY-133A khác nhau tuỳ lô hàng. Đối chiếu nhãn chân trên đầu đọc trước khi cắm, đừng dựa vào màu dây.
+
+### Kit ESP32-S3 (J3 / J4)
+
+| Chân header | Tín hiệu |
+|---|---|
+| J3 chân 1 | 3V3 (nuôi trở kéo lên) |
+| **J3 chân 5** | **GPIO5 — xung xu** |
+| J4 chân 1, 21, 22 | GND |
+
+Cổng **USB** của kit quay ra mép trên, cắm cáp về Mac mini.
+
+## Đọc xung trên ESP32-S3
+
+Ví dụ Arduino đếm xu bằng ngắt cạnh xuống:
+
+```cpp
+constexpr int COIN_GPIO = 5;
+volatile uint32_t coinCount = 0;
+volatile uint32_t lastPulseMs = 0;
+
+void IRAM_ATTR onCoin() {
+  uint32_t now = millis();
+  if (now - lastPulseMs > 20) {   // bỏ qua nhiễu < 20 ms
+    coinCount++;
+    lastPulseMs = now;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(COIN_GPIO, INPUT);      // đã có trở kéo lên 10 kΩ trên bo
+  attachInterrupt(digitalPinToInterrupt(COIN_GPIO), onCoin, FALLING);
+}
+
+void loop() {
+  static uint32_t shown = 0;
+  if (coinCount != shown) {
+    shown = coinCount;
+    Serial.printf("COIN %u\n", shown);
+  }
+}
+```
+
+> Một xu có thể tương ứng nhiều xung tuỳ cách cài đặt JY-133A (chế độ xung theo mệnh giá). Điều chỉnh cách tính tiền trong firmware cho khớp.
+
+## Hình ảnh
+
+| Mặt trên | Mặt dưới |
+|:---:|:---:|
+| <img src="docs/S3-CoinBridge-top.png" width="400" alt="Top"> | <img src="docs/S3-CoinBridge-bottom.png" width="400" alt="Bottom"> |
+
+Sơ đồ nguyên lý: [`S3-CoinBridge-Schematic.pdf`](S3-CoinBridge-Schematic.pdf)
+
+## Danh sách linh kiện (BOM)
+
+| Ký hiệu | Giá trị | Footprint | Chức năng |
+|---|---|---|---|
+| U1 | PC817 | DIP-4 | Opto cách ly tín hiệu xu |
+| D1 | SS34 (3 A / 40 V) | SMA | Chống cắm ngược nguồn |
+| C1 | 220 µF / 25 V | Radial Ø8 mm | Lọc nguồn 12 V |
+| C2, C3 | 100 nF | 0805 | Lọc nguồn / lọc nhiễu GPIO5 |
+| R1 | 2.2 kΩ | 0805 | Hạn dòng LED nguồn |
+| R2 | 1 kΩ | 0805 | Hạn dòng LED COIN + LED opto |
+| R3 | 10 kΩ | 0805 | Kéo lên 3V3 cho GPIO5 |
+| LED1 | Đỏ | 0805 | Báo nguồn 12 V |
+| LED2 | Xanh lá | 0805 | Báo xung xu |
+| J1 | KF301-2P 5.08 mm | Terminal vặn vít | Nguồn 12 V |
+| J2 | XH 4P | XH vertical | Cáp JY-133A |
+| J3, J4 | Header cái 1×22, 2.54 mm | THT | Cắm kit ESP32-S3 |
+| H1–H4 | Lỗ M3 | — | Bắt trụ đồng vào tủ |
+
+BOM kèm link mua tại thegioiic.com cho 5 bo: [`BOM.md`](BOM.md) · [`BOM.csv`](BOM.csv)
+
+## Đặt mạch
+
+File sản xuất: [`S3-CoinBridge-Gerbers.zip`](S3-CoinBridge-Gerbers.zip) (Gerber RS-274X + file khoan, có `.gko` viền bo).
+
+| Mục | Chọn |
+|---|---|
+| Layers / kích thước | 2 lớp, 70 × 62 mm |
+| Độ dày / đồng | 1.6 mm, 1 oz |
+| Bề mặt | HASL (có chì hoặc không chì) / ENIG |
+| Màu mask | Tuỳ chọn |
+
+## Mở dự án
+
+Yêu cầu **KiCad 10**. Thư viện symbol (`S3-CoinBridge.kicad_sym`) và footprint (`S3-CoinBridge.pretty/`) nằm sẵn trong repo, nên chỉ cần:
+
+```bash
+git clone https://github.com/Shuzukochan/S3-CoinBridge.git
+```
+
+rồi mở `S3-CoinBridge.kicad_pro`.
+
+## Cấu trúc thư mục
+
+```text
+S3-CoinBridge/
+├── S3-CoinBridge.kicad_pro / _sch / _pcb   # Dự án KiCad
+├── S3-CoinBridge.kicad_sym                 # Thư viện symbol
+├── S3-CoinBridge.pretty/                   # Thư viện footprint (kèm logo)
+├── S3-CoinBridge-Schematic.pdf             # Sơ đồ nguyên lý
+├── Gerbers/, S3-CoinBridge-Gerbers.zip     # File sản xuất
+├── BOM.md, BOM.csv                         # Danh sách linh kiện + link mua
+├── docs/                                   # Ảnh render 3D
+└── drc_report.txt, erc_report.txt          # Báo cáo kiểm tra thiết kế
+```
