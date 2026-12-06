@@ -34,5 +34,5 @@
 - **Bộ nhận tiền xu JY-133A:** 5 bộ (kèm dây cáp 4 pin bấm sẵn để cắm thẳng vào cổng XH2.54 J2).
 
 ### 3. File đính kèm dự án:
-- File bảng tính Excel / CSV: [BOM.csv](file:///c:/Users/Shuzuko/Desktop/S3-CoinBridge/BOM.csv)
-- File tài liệu Markdown: [BOM.md](file:///c:/Users/Shuzuko/Desktop/S3-CoinBridge/BOM.md)
+- File bảng tính Excel / CSV: [BOM.csv](BOM.csv)
+- File tài liệu Markdown: [BOM.md](BOM.md) (chính là file này)
