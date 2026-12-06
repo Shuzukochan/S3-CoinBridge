@@ -166,7 +166,7 @@ Sơ đồ nguyên lý: [`S3-CoinBridge-Schematic.pdf`](S3-CoinBridge-Schematic.p
 | J3, J4 | Header cái 1×22, 2.54 mm | THT | Cắm kit ESP32-S3 |
 | H1–H4 | Lỗ M3 | — | Bắt trụ đồng vào tủ |
 
-BOM kèm link mua tại thegioiic.com cho 5 bo: [`BOM.md`](BOM.md) · [`BOM.csv`](BOM.csv)
+Danh sách linh kiện chi tiết (kèm nơi mua và giá tham khảo): [`BOM.md`](BOM.md) · [`BOM.csv`](BOM.csv)
 
 ## Đặt mạch
 
