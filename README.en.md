@@ -210,4 +210,4 @@ S3-CoinBridge/
 
 ## License
 
-Released under the [CERN Open Hardware Licence v2 – Permissive](LICENSE).
+Released under the [CERN Open Hardware Licence v2 – Permissive](LICENSE) · © 2026 Shuzukochan
