@@ -200,5 +200,10 @@ S3-CoinBridge/
 ├── Gerbers/, S3-CoinBridge-Gerbers.zip     # File sản xuất
 ├── BOM.md, BOM.csv                         # Danh sách linh kiện + link mua
 ├── docs/                                   # Ảnh render 3D
-└── drc_report.txt, erc_report.txt          # Báo cáo kiểm tra thiết kế
+├── drc_report.txt, erc_report.txt          # Báo cáo kiểm tra thiết kế
+└── LICENSE
 ```
+
+## Giấy phép
+
+Phát hành theo [CERN Open Hardware Licence v2 – Permissive](LICENSE).
