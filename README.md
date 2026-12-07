@@ -1,6 +1,10 @@
 <h1 align="center">S3-CoinBridge</h1>
 
 <p align="center">
+  <b>Tiếng Việt</b> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   Bo trung gian (carrier board) cho <b>ESP32-S3 DevKitC-1</b>, nhận xung từ bộ nhận tiền xu <b>JY-133A</b> qua opto cách ly và cấp nguồn 12 V cho đầu đọc — dùng trong tủ photobooth.
 </p>
 
